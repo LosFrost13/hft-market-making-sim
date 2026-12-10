@@ -1,0 +1,11 @@
+,,net_pnl,net_pnl,net_pnl,fill_ratio,fill_ratio,fill_ratio
+queue_model,,fifo,optimistic,trade_through,fifo,optimistic,trade_through
+symbol,strategy,,,,,,
+SYNA,avellaneda,730.083,2480.2,488.867,0.15,0.301,0.113
+SYNA,avellaneda_ml,801.65,2631.967,530.283,0.131,0.291,0.101
+SYNA,fixed,679.6,2014.633,405.017,0.197,0.363,0.152
+SYNA,vol_adjusted,248.467,1779.6,163.05,0.032,0.157,0.024
+SYNB,avellaneda,346.683,1417.117,210.733,0.132,0.308,0.089
+SYNB,avellaneda_ml,357.133,1441.55,206.217,0.121,0.277,0.092
+SYNB,fixed,331.983,1289.917,205.617,0.16,0.344,0.114
+SYNB,vol_adjusted,205.25,1136.9,156.55,0.034,0.18,0.023

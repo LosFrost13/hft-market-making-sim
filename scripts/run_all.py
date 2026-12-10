@@ -23,14 +23,15 @@ from mmsim import reporting as R  # noqa: E402
 from mmsim.accounting import day_metrics  # noqa: E402
 from mmsim.book import replay, validate  # noqa: E402
 from mmsim.calibrate import fit_intensity, sweep_depths  # noqa: E402
-from mmsim.config import FIG_DIR, INSTRUMENTS, REPORTS_DIR, TICK, Config  # noqa: E402
+import argparse  # noqa: E402
+
+from mmsim.config import INSTRUMENTS, REAL_DATES, REAL_SYMBOLS, REPORTS_DIR, SYNTHETIC_DATA, TICK, Config  # noqa: E402
 from mmsim.data import load_day  # noqa: E402
 from mmsim.features import FEATURES, compute_features, labels  # noqa: E402
 from mmsim.predict import fit_and_evaluate, reliability  # noqa: E402
 from mmsim.simulate import run_day  # noqa: E402
 from mmsim.strategies import STRATEGIES, Policy  # noqa: E402
 
-TAG = "Synthetic LOBSTER-format order flow with informed traders (see README)."
 
 
 def log(msg, t0=[time.time()]):
@@ -38,12 +39,35 @@ def log(msg, t0=[time.time()]):
 
 
 def main():
-    cfg = Config()
+    global TAG, FIG_DIR, REPORTS_DIR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", default="real", choices=["real", "synthetic"])
+    args = ap.parse_args()
+    if args.source == "real":
+        cfg = Config()
+        symbols = list(REAL_SYMBOLS)
+        TAG = (f"Nasdaq TotalView-ITCH, {len(REAL_DATES)} days ({REAL_DATES[0]} to {REAL_DATES[-1]}), "
+               "10:00-11:00; replay cannot model market reaction to our orders.")
+    else:
+        cfg = Config(data=SYNTHETIC_DATA)
+        symbols = [s.symbol for s in INSTRUMENTS]
+        TAG = "Synthetic LOBSTER-format order flow with informed traders (see README)."
+        REPORTS_DIR = REPORTS_DIR / "synthetic"
+    FIG_DIR = REPORTS_DIR / "figures"
     REPORTS_DIR.mkdir(exist_ok=True)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     all_rows, pred_rows, recon_rows, calib, summary = [], [], [], {}, {}
-    for spec in INSTRUMENTS:
-        sym = spec.symbol
+    import gc
+    import pickle
+    for sym in symbols:
+        cache = REPORTS_DIR / f".partial_{sym}.pkl"         # finished symbols survive a restart
+        if args.source == "real" and cache.exists():
+            part = pickle.load(open(cache, "rb"))
+            all_rows += part["all_rows"]; pred_rows += part["pred_rows"]; recon_rows += part["recon_rows"]
+            calib[sym], summary[sym] = part["calib"], part["summary"]
+            log(f"{sym}: loaded finished results")
+            continue
+        n0 = (len(all_rows), len(pred_rows), len(recon_rows))
         log(f"{sym}: generating / loading {cfg.data.n_days} days, replaying the book")
         days = {}
         for d in range(cfg.data.n_days):
@@ -52,7 +76,7 @@ def main():
             v = validate(r, b, cfg.data.levels)
             recon_rows.append({"symbol": sym, "day": d, **v})
             days[d] = {"m": m, "r": r, "f": compute_features(r)}
-        if sym == INSTRUMENTS[0].symbol:
+        if sym == symbols[0]:
             r0 = days[cfg.data.test_days[0]]["r"]
             R.fig_book_depth(r0.iloc[len(r0) // 2], FIG_DIR / "book_depth.png", TAG)
 
@@ -71,7 +95,7 @@ def main():
             pred_rows.append(met)
             if h == 50:
                 lgbm, sc = models["lightgbm"], scaler
-                if sym == INSTRUMENTS[0].symbol:
+                if sym == symbols[0]:
                     rel = reliability(*tp["lightgbm"])
                     rel.to_csv(REPORTS_DIR / "reliability_lgbm_h50.csv")
                     R.fig_reliability(rel, FIG_DIR / "reliability.png", TAG)
@@ -128,14 +152,14 @@ def main():
                     _, met = run(name, d, cfg_=cfg_t, qm=qm)
                     all_rows.append({"symbol": sym, "strategy": name, "latency_ms": cfg.base_latency_ms,
                                      "day": d, "queue_model": qm, **met})
-        if sym == INSTRUMENTS[0].symbol:
+        if sym == symbols[0]:
             R.fig_inventory({k: np.concatenate(v) for k, v in inv_samples.items()},
                             FIG_DIR / "inventory_distribution.png", TAG + f" {sym}, test days, 1 ms latency.")
         log(f"{sym}: test-day strategy x latency grid done")
 
         # ---------------- controls: disconnect + reconciliation, kill switch
         d0 = cfg.data.test_days[0]
-        t_disc = cfg.data.session_start + 3600.0
+        t_disc = cfg.data.session_start + cfg.data.session_seconds / 2
         res, met = run("avellaneda_ml", d0, cfg_=cfg_t, disconnect=(t_disc, 5.0))
         kill_cfg = replace(cfg_t, risk=replace(cfg.risk, daily_loss_limit=5.0))
         kres, kmet = run("fixed", d0, cfg_=kill_cfg)
@@ -148,6 +172,12 @@ def main():
                                  "kill_time": _kill_time(kres), "day_orders_sent_after_kill": len(after_kill),
                                  "end_position": kmet["end_position"]},
         }
+        if args.source == "real":
+            pickle.dump({"all_rows": all_rows[n0[0]:], "pred_rows": pred_rows[n0[1]:],
+                         "recon_rows": recon_rows[n0[2]:], "calib": calib[sym], "summary": summary[sym]},
+                        open(cache, "wb"))
+        del days, frames
+        gc.collect()
 
     df = pd.DataFrame(all_rows)
     df.to_csv(REPORTS_DIR / "strategy_results_by_day.csv", index=False)
@@ -167,7 +197,7 @@ def main():
         ["net_pnl", "fill_ratio"]].mean().unstack()
     qms.round(3).to_csv(REPORTS_DIR / "queue_model_sensitivity.csv")
 
-    sym0 = INSTRUMENTS[0].symbol
+    sym0 = symbols[0]
     primary = "avellaneda_ml"
     att = base[(base.symbol == sym0) & (base.strategy == primary)][
         ["spread_capture", "maker_rebates", "adverse_selection", "inventory_pnl", "hedging_and_fees", "net_pnl"]].sum()

@@ -33,15 +33,28 @@ INSTRUMENTS = [
 ]
 
 
+# Real data: Nasdaq TotalView-ITCH 5.0 sample days (https://emi.nasdaq.com/ITCH/), converted
+# to LOBSTER format by tools/itch2lobster.c for 10:00-12:00 (see scripts/fetch_itch.sh).
+REAL_SYMBOLS = ("MSFT", "INTC")
+REAL_DATES = ("2025-11-28", "2025-12-08", "2025-12-09", "2025-12-10", "2025-12-11",
+              "2025-12-12", "2025-12-16", "2025-12-17", "2025-12-18", "2026-06-12")
+
+
 @dataclass(frozen=True)
 class DataConfig:
-    n_days: int = 16
-    session_start: float = 34_200.0     # 09:30:00, seconds after midnight
-    session_seconds: float = 7_200.0    # 2 hours of continuous trading per day
+    source: str = "real"                # "real" (Nasdaq ITCH) or "synthetic"
+    n_days: int = 10
+    session_start: float = 36_000.0     # 10:00:00, seconds after midnight
+    session_seconds: float = 3_600.0    # real data: 10:00-11:00 (0.2-1.5 million events a day per stock)
     levels: int = 5
-    train_days: tuple = (0, 1, 2, 3, 4, 5, 6, 7)
-    valid_days: tuple = (8, 9)
-    test_days: tuple = (10, 11, 12, 13, 14, 15)
+    train_days: tuple = (0, 1, 2, 3, 4)
+    valid_days: tuple = (5, 6)
+    test_days: tuple = (7, 8, 9)
+
+
+SYNTHETIC_DATA = DataConfig(source="synthetic", n_days=16, session_start=34_200.0, session_seconds=7_200.0,
+                            train_days=(0, 1, 2, 3, 4, 5, 6, 7), valid_days=(8, 9),
+                            test_days=(10, 11, 12, 13, 14, 15))
 
 
 @dataclass(frozen=True)

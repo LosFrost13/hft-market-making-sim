@@ -65,7 +65,7 @@ def make_models():
         "imbalance_rule": ImbalanceRule(),
         "logistic": LogisticRegression(max_iter=500, C=1.0),
         "random_forest": RandomForestClassifier(n_estimators=150, max_depth=8, min_samples_leaf=50,
-                                                n_jobs=-1, random_state=0),
+                                                n_jobs=1, random_state=0),
         "lightgbm": lgb.LGBMClassifier(n_estimators=300, learning_rate=0.05, num_leaves=31,
                                        min_child_samples=100, subsample=0.8, subsample_freq=1,
                                        colsample_bytree=0.8, verbose=-1, random_state=0),
@@ -85,12 +85,15 @@ def fit_and_evaluate(day_frames: dict, cfg, h: int, sample_every: int = 3):
             fut = np.r_[f["mid"].to_numpy()[h:], np.full(h, np.nan)] - f["mid"].to_numpy()
             ok = ~np.isnan(lab)
             ok[:200] = False                              # warm-up of rolling features
+            ok &= np.isfinite(f[FEATURES].to_numpy()).all(axis=1)   # e.g. one side of the book empty
             idx = np.where(ok)[0][::every]
             X.append(f[FEATURES].to_numpy()[idx])
             y.append(lab[idx])
             mv.append(fut[idx] / TICK)
         return np.vstack(X), np.concatenate(y), np.concatenate(mv)
 
+    n_train = sum(len(day_frames[d]) for d in cfg.data.train_days)
+    sample_every = max(sample_every, n_train // 400_000)     # cap training rows (real data: ~1M events/day)
     Xtr, ytr, _ = stack(cfg.data.train_days, sample_every)
     sc = StandardScaler().fit(Xtr)
     models = make_models()
@@ -100,7 +103,8 @@ def fit_and_evaluate(day_frames: dict, cfg, h: int, sample_every: int = 3):
             warnings.simplefilter("ignore")
             m.fit(Xtr if name == "imbalance_rule" else sc.transform(Xtr), ytr)
         for split, days in [("validation", cfg.data.valid_days), ("test", cfg.data.test_days)]:
-            X, y, mv = stack(days, 1)
+            n_eval = sum(len(day_frames[d]) for d in days)
+            X, y, mv = stack(days, max(1, n_eval // 600_000))     # evaluation sample cap (memory)
             Xs = X if name == "imbalance_rule" else sc.transform(X)
             proba = m.predict_proba(Xs)
             pred = CLASSES[np.argmax(proba, axis=1)]

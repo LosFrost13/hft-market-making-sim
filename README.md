@@ -2,7 +2,7 @@
 
 A research simulator for two-sided quoting on a limit order book. It covers:
 
-* order-by-order book reconstruction from LOBSTER-format data;
+* order-by-order book reconstruction from **real Nasdaq TotalView-ITCH data** (converted to LOBSTER format by a C tool);
 * 22 microstructure features;
 * short-term price prediction (imbalance rule, logistic regression, random forest, LightGBM);
 * Avellaneda-Stoikov inventory-aware quoting, with and without an ML skew;
@@ -12,37 +12,53 @@ A research simulator for two-sided quoting on a limit order book. It covers:
 
 Virtu Financial's public disclosures motivate the workflow. Nothing here implies production-grade low-latency performance.
 
+## Data
+
+* **Source:** Nasdaq TotalView-ITCH 5.0, the full order-by-order feed, from Nasdaq's public sample files. The brief names this source.
+* **Days and instruments:** 10 trading days (28 Nov – 18 Dec 2025 and 12 Jun 2026) for **MSFT and INTC**, 10:00–11:00 each day. That is about 9.7 million events.
+* **Conversion:** `tools/itch2lobster.c` streams each 5–18 GB file and keeps the chosen stocks. It writes LOBSTER-format message and order-book files, with the resting book at 10:00 written as opening orders. A unit test checks it against an independent Python model.
+* **Splits:** days 1–5 train, 6–7 validation, 8–10 locked test.
+
+```bash
+bash scripts/fetch_itch.sh          # ~40 min: streams 10 ITCH days, writes data/real/
+python scripts/run_all.py           # real data, ~45 min
+python scripts/run_all.py --source synthetic   # simulated validation -> reports/synthetic/
+```
+
 ![Attribution](reports/figures/pnl_attribution.png)
 
-## Results: 6 out-of-sample test days per instrument, 1 ms one-way latency, FIFO queue model
+## Results on real data: 3 out-of-sample test days per stock, 1 ms latency, FIFO queue
 
-All parameters (fill intensity k, risk aversion γ, ML skew) were fitted on training and validation days only.
+Fill intensity, risk aversion γ and the ML skew were fitted on training and validation days only. P&L is per 1-hour session, quoting 100 shares with a ±1,000-share inventory limit. Maker rebate is $0.0020 a share and taker fee $0.0030.
 
-| Instrument | Strategy | Net P&L / day | Daily P&L sd | Worst day | Adverse selection / day | Inventory sd (shares) | Realised spread (ticks) |
-|---|---|---|---|---|---|---|---|
-| SYNA | **A-S + ML skew** | **$802** | $49 | $737 | −$322 | 176 | 0.47 |
-| SYNA | Avellaneda-Stoikov | $730 | $47 | $675 | −$504 | 155 | 0.33 |
-| SYNA | Fixed spread (join touch) | $680 | $245 | $354 | −$574 | 314 | 0.27 |
-| SYNA | Volatility-adjusted | $248 | $280 | −$84 | −$126 | 467 | 0.84 |
-| SYNB | **A-S + ML skew** | **$357** | $84 | $283 | −$203 | 214 | 0.34 |
-| SYNB | Avellaneda-Stoikov | $347 | $140 | $213 | −$279 | 243 | 0.29 |
-| SYNB | Fixed spread (join touch) | $332 | $287 | $35 | −$280 | 251 | 0.26 |
-| SYNB | Volatility-adjusted | $205 | $195 | −$52 | −$65 | 343 | 0.70 |
+| Stock | Strategy | Net P&L / day | Spread capture | Rebates | Adverse selection | Inventory P&L | Fill ratio | 1 s markout (ticks) |
+|---|---|---|---|---|---|---|---|---|
+| MSFT | Volatility-adjusted | **−$803** | $1,247 | $140 | −$2,833 | $693 | 4% | −2.2 |
+| MSFT | Fixed spread (join touch) | −$3,990 | $729 | $385 | −$7,005 | $1,960 | 20% | −3.3 |
+| MSFT | A-S + ML skew | −$4,687 | −$496 | $298 | −$4,999 | $523 | 12% | −3.7 |
+| MSFT | Avellaneda-Stoikov | −$5,548 | −$628 | $279 | −$4,792 | −$397 | 14% | −3.9 |
+| INTC | Volatility-adjusted | **−$1,043** | $122 | $54 | −$274 | −$941 | 2% | −0.3 |
+| INTC | A-S + ML skew | −$1,554 | −$123 | $288 | −$1,877 | $162 | 11% | −0.8 |
+| INTC | Avellaneda-Stoikov | −$1,588 | −$170 | $239 | −$1,711 | $55 | 10% | −0.7 |
+| INTC | Fixed spread (join touch) | −$2,328 | $524 | $517 | −$2,962 | −$391 | 29% | −0.7 |
 
-> **About the data.** Real order-level data (Nasdaq ITCH, LOBSTER, Databento) is licensed, so the default run uses a generator that writes **the exact LOBSTER message and order-book file format**. Its order flow mixes zero-intelligence limit orders and cancellations with informed market orders that follow a latent efficient price, which produces genuine adverse selection. Real LOBSTER files load through `mmsim.data.lobster.load_lobster` with no other code changes. Dollar figures are for one 2-hour session with 100-share quotes and a ±1,000-share inventory limit.
+### What the real data says
+* **Every strategy loses money, almost all of it to adverse selection.** Fills are followed by an adverse move straight away. For most strategies the markout is already about −0.7 ticks (INTC) and −3 to −3.5 ticks (MSFT) after 0.1 seconds, and it stays there. A quote that reacts in 1 ms and joins the back of the queue gets filled mainly when better-informed or faster traders want it to. Real market makers survive on queue priority, sub-microsecond reactions and much larger order flow.
+* **Inventory-aware quoting controls risk; it does not create edge.** Avellaneda-Stoikov keeps inventory about four times tighter than fixed-spread quoting (sd 140 vs 556 shares on MSFT; 67 vs 508 on INTC).
+* **The ML skew helps a little.** On MSFT it cut the loss from −$5,548 to −$4,687 a day, mainly through better inventory P&L. On INTC the gain is small (−$1,588 to −$1,554).
+* **Quoting wider loses least.** The volatility-adjusted spread fills rarely (2–4% of quotes) and has the smallest losses. In this replay, not trading beats trading badly.
+* **Prediction works, but not enough to pay for the spread.** LightGBM reaches 43–53% balanced accuracy on test days (3 classes, chance 33%). The imbalance rule is close to chance.
+* **Latency and queue assumptions change the size of the loss, not its sign.** The biggest effect is on MSFT volatility-adjusted quotes: −$444 a day at 0.1 ms against −$1,431 at 50 ms. Every latency and queue setting loses. See `reports/latency_sensitivity.csv` and `reports/queue_model_sensitivity.csv`.
+* **Honest bottom line:** a slow participant replaying real Nasdaq flow cannot make money making markets in MSFT or INTC. The platform measures *why*, with attribution that closes exactly. A historical replay also cannot show how other traders would have reacted to our orders, as the brief notes.
 
-### What the numbers show
-* **Inventory-aware quoting improves risk-adjusted P&L.** Fixed spread and Avellaneda-Stoikov earn similar gross spread. A-S keeps inventory about half as volatile (sd 155 vs 314 shares on SYNA) and cuts the day-to-day P&L sd from $245 to $47.
-* **The ML skew reduces adverse selection.** Shifting the reservation price by the LightGBM forecast cuts adverse selection by 36% on SYNA (−$322 vs −$504 a day) and 27% on SYNB. That makes it the best strategy on both instruments.
-* **Fill assumptions dominate.** The same strategies under a "front of the queue" assumption show 3–4× the P&L (7× for vol-adjusted). Under a "fill only on trade-through" assumption they show about 0.6×. See `reports/queue_model_sensitivity.csv`. A touched limit price is never treated as a fill in the base model.
-* **Latency sensitivity is modest in this flow.** P&L falls 2–6% between 0.1 ms and 50 ms for the A-S strategies. Events arrive about 4–6 times a second, so a 50 ms delay rarely changes queue position. Real markets are burstier, so this is a lower bound.
-* **Prediction.** LightGBM reaches 54% balanced accuracy (3 classes, chance 33%) 10 events ahead and is well calibrated up to about 0.75 predicted probability. Accuracy decays with horizon (45% at 50 events, 40% at 100).
-
-| | |
+| Check on real data | Result |
 |---|---|
-| ![Strategies](reports/figures/strategy_comparison.png) | ![Inventory](reports/figures/inventory_distribution.png) |
-| ![Latency](reports/figures/latency_sensitivity.png) | ![Markouts](reports/figures/markouts.png) |
-| ![Prediction](reports/figures/prediction_accuracy.png) | ![Book](reports/figures/book_depth.png) |
+| Book reconstruction vs ITCH-derived reference | **100% of 9.7 million events** match at all 5 levels |
+| Cash and inventory reconciled | Every run reconciles; 0 impossible fills |
+| Kill switch | Triggers on the daily loss limit; 0 orders sent after it |
+| Disconnect at 10:30 | Exchange cancels detected, state reconciled before re-quoting |
+
+The same code on **simulated order flow** with a known efficient price earns +$350 to +$800 a day with the ML skew ([`reports/synthetic/`](reports/synthetic/)). That shows the strategies and accounting work when the market maker is not outgunned.
 
 ## Architecture
 
@@ -78,20 +94,22 @@ flowchart LR
 
 | Criterion | Evidence |
 |---|---|
-| Deterministic event replay | Identical fills on repeated runs (`test_deterministic_replay`) |
+| Deterministic event replay | Identical fills on repeated runs (`test_deterministic_replay`). The ITCH converter is tested against an independent model (`test_itch_converter`) |
 | Correct order state transitions | State machine enforced; invalid transitions and overfills raise (`test_order_state_machine`) |
-| No impossible fills | Every maker fill at the order's limit price, taker fills within the limit, cumulative ≤ order size: **0 violations across all 336 test-day simulations** |
+| No impossible fills | Every maker fill at the order's limit price, taker fills within the limit, cumulative ≤ order size: **0 violations across every real-data simulation** |
 | Reconciled cash and inventory | Strategy-side cash and position equal the exchange ledger in every run, and attribution equals cash + inventory × mid |
 | Tested shutdown controls | Kill switch triggered by the loss limit: no new quotes afterwards, book flattened. Disconnect: exchange cancels found and reconciled |
-| Out-of-sample comparison vs baseline | 6 locked test days per instrument. Fixed spread is the baseline |
+| Out-of-sample comparison vs baseline | 3 locked test days per stock (real data). Fixed spread is the baseline |
 | Sensitivity to queue and latency assumptions | `reports/queue_model_sensitivity.csv`, `reports/latency_sensitivity.csv` |
 
 ## Running it
 
 ```bash
 pip install -r requirements.txt
-python scripts/run_all.py        # ~11 min: generates data, trains models, runs ~380 simulated sessions
-pytest -q                        # 15 tests
+bash scripts/fetch_itch.sh                     # real Nasdaq ITCH data -> data/real/ (~40 min)
+python scripts/run_all.py                      # real data (~45 min)
+python scripts/run_all.py --source synthetic   # simulated flow (~11 min) -> reports/synthetic/
+pytest -q                                      # 16 tests
 streamlit run dashboard/app.py
 ```
 
@@ -103,8 +121,9 @@ streamlit run dashboard/app.py
 
 ## Limitations
 * **Counterfactual reactions.** Historical replay cannot show how other traders would have reacted to our quotes, and liquidity we take is not removed from the replayed book.
-* **Calm synthetic flow.** The flow is stationary and calmer than real opens, news or auctions. Hidden orders and auctions are not simulated.
-* **Edge-of-grid γ.** Validation picked the smallest γ in the grid (0.0005). With this flow, tighter, less risk-averse quoting paid off. A wider grid or a risk-penalized objective is the next step.
+* **Short sample.** 10 days of one hour each for two stocks. Opens, closes and auctions are not covered. The free Nasdaq sample days are not consecutive (Nov–Dec 2025 plus one day in Jun 2026).
+* **Edge-of-grid γ.** On INTC, validation picked the smallest γ in the grid (0.0005). A wider grid is the next step.
+* **Our latency.** 1 ms is slow next to colocated market makers, so our quotes are often stale. That is a main driver of the adverse selection.
 * **No hedge instrument.** Inventory is flattened with marketable orders in the final minute.
 * **No DeepLOB.** It is listed as optional in the brief and is not included.
 

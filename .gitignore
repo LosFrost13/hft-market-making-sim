@@ -9,3 +9,6 @@ data/processed/
 .DS_Store
 *.egg-info/
 data/events/
+build/
+data/real/
+reports/.partial_*.pkl

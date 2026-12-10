@@ -77,6 +77,8 @@ def compute_features(r: pd.DataFrame) -> pd.DataFrame:
     last_t = pd.Series(np.where(is_trade, t, np.nan)).ffill().fillna(t[0]).to_numpy()
     f["time_since_trade"] = np.log1p(t - last_t)
     f["last_trade_sign"] = pd.Series(np.where(is_trade, np.sign(aggr), np.nan)).ffill().fillna(0).to_numpy()
+    feats = [c for c in f.columns if c != "mid"]
+    f[feats] = f[feats].astype(np.float32)          # halves memory on real (million-event) days
     return f
 
 

@@ -8,13 +8,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 warnings.filterwarnings("ignore")
 
-from mmsim.config import INSTRUMENTS, Config, DataConfig  # noqa: E402
+from mmsim.config import INSTRUMENTS, SYNTHETIC_DATA, Config, DataConfig  # noqa: E402
 from mmsim.data.generator import generate_day  # noqa: E402
 
 
 @pytest.fixture(scope="session")
 def cfg():
-    return Config(data=replace(DataConfig(), session_seconds=900.0))
+    return Config(data=replace(SYNTHETIC_DATA, session_seconds=900.0))
 
 
 @pytest.fixture(scope="session")
