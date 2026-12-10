@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mmsim"
+version = "1.0.0"
+description = "Event-driven high-frequency market-making simulator: LOB replay, microstructure features, price prediction, Avellaneda-Stoikov quoting, OMS, queue-aware matching, risk controls and P&L attribution"
+authors = [{ name = "Harshit Vijay" }]
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore"]

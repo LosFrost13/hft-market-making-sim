@@ -1,0 +1,356 @@
+{
+  "calibration": {
+    "SYNA": {
+      "A": 3.1132572486163483,
+      "k": 226.8943628692839,
+      "gamma": 0.0005,
+      "ml_skew_mult": 1.0,
+      "gamma_grid": [
+        {
+          "gamma": 0.0005,
+          "mean_pnl": 756.1,
+          "score": 713.95
+        },
+        {
+          "gamma": 0.001,
+          "mean_pnl": 714.6,
+          "score": 694.5
+        },
+        {
+          "gamma": 0.002,
+          "mean_pnl": 652.1,
+          "score": 634.0
+        },
+        {
+          "gamma": 0.005,
+          "mean_pnl": 508.1,
+          "score": 481.65
+        },
+        {
+          "gamma": 0.01,
+          "mean_pnl": 284.9,
+          "score": 267.35
+        },
+        {
+          "gamma": 0.02,
+          "mean_pnl": 190.5,
+          "score": 176.95
+        }
+      ],
+      "mult_grid": [
+        {
+          "mult": 0.5,
+          "mean_pnl": 782.45
+        },
+        {
+          "mult": 1.0,
+          "mean_pnl": 836.7
+        },
+        {
+          "mult": 2.0,
+          "mean_pnl": 832.25
+        }
+      ]
+    },
+    "SYNB": {
+      "A": 2.826965305675811,
+      "k": 278.8506900632506,
+      "gamma": 0.0005,
+      "ml_skew_mult": 1.0,
+      "gamma_grid": [
+        {
+          "gamma": 0.0005,
+          "mean_pnl": 313.0,
+          "score": 312.95
+        },
+        {
+          "gamma": 0.001,
+          "mean_pnl": 296.85,
+          "score": 283.325
+        },
+        {
+          "gamma": 0.002,
+          "mean_pnl": 257.35,
+          "score": 254.775
+        },
+        {
+          "gamma": 0.005,
+          "mean_pnl": 264.95,
+          "score": 260.075
+        },
+        {
+          "gamma": 0.01,
+          "mean_pnl": 212.25,
+          "score": 205.725
+        },
+        {
+          "gamma": 0.02,
+          "mean_pnl": 127.95,
+          "score": 127.525
+        }
+      ],
+      "mult_grid": [
+        {
+          "mult": 0.5,
+          "mean_pnl": 304.95
+        },
+        {
+          "mult": 1.0,
+          "mean_pnl": 353.3
+        },
+        {
+          "mult": 2.0,
+          "mean_pnl": 319.85
+        }
+      ]
+    }
+  },
+  "controls": {
+    "SYNA": {
+      "disconnect_test": {
+        "reconciliation": [
+          {
+            "time": 37805.0,
+            "diffs": [
+              [
+                "exchange_cancel",
+                5044,
+                0
+              ],
+              [
+                "exchange_cancel",
+                5046,
+                0
+              ]
+            ],
+            "position_after": 100
+          }
+        ],
+        "reconciled": true,
+        "end_position": 0
+      },
+      "kill_switch_test": {
+        "killed": true,
+        "reason": "daily_loss",
+        "kill_time": 34546.1440031658,
+        "day_orders_sent_after_kill": 0,
+        "end_position": 0
+      }
+    },
+    "SYNB": {
+      "disconnect_test": {
+        "reconciliation": [
+          {
+            "time": 37805.0,
+            "diffs": [
+              [
+                "exchange_cancel",
+                3135,
+                0
+              ],
+              [
+                "exchange_cancel",
+                3136,
+                0
+              ]
+            ],
+            "position_after": 200
+          }
+        ],
+        "reconciled": true,
+        "end_position": 0
+      },
+      "kill_switch_test": {
+        "killed": false,
+        "reason": "",
+        "kill_time": null,
+        "day_orders_sent_after_kill": 0,
+        "end_position": 0
+      }
+    }
+  },
+  "book_reconstruction": {
+    "min_top_of_book_match": 1.0,
+    "min_full_depth_match": 1.0
+  },
+  "all_runs_reconciled": true,
+  "impossible_fills_total": 0,
+  "strategy_comparison": [
+    {
+      "symbol": "SYNA",
+      "strategy": "avellaneda",
+      "net_pnl": 730.083,
+      "spread_capture": 1017.917,
+      "maker_rebates": 311.233,
+      "adverse_selection": -504.0,
+      "inventory_pnl": -89.583,
+      "hedging_and_fees": -5.483,
+      "n_fills": 1557.5,
+      "fill_ratio": 0.15,
+      "quote_to_trade": 12.392,
+      "realised_spread_ticks": 0.33,
+      "pnl_per_fill": 0.469,
+      "inv_std": 155.034,
+      "inv_p99_abs": 516.667,
+      "intraday_max_dd": -27.25,
+      "markout_0.1s_ticks": 0.296,
+      "markout_1.0s_ticks": 0.33,
+      "markout_5.0s_ticks": 0.286,
+      "markout_30.0s_ticks": 0.277
+    },
+    {
+      "symbol": "SYNA",
+      "strategy": "avellaneda_ml",
+      "net_pnl": 801.65,
+      "spread_capture": 910.5,
+      "maker_rebates": 251.633,
+      "adverse_selection": -322.0,
+      "inventory_pnl": -36.083,
+      "hedging_and_fees": -2.4,
+      "n_fills": 1259.0,
+      "fill_ratio": 0.131,
+      "quote_to_trade": 14.346,
+      "realised_spread_ticks": 0.468,
+      "pnl_per_fill": 0.637,
+      "inv_std": 175.713,
+      "inv_p99_abs": 483.333,
+      "intraday_max_dd": -27.783,
+      "markout_0.1s_ticks": 0.393,
+      "markout_1.0s_ticks": 0.468,
+      "markout_5.0s_ticks": 0.445,
+      "markout_30.0s_ticks": 0.454
+    },
+    {
+      "symbol": "SYNA",
+      "strategy": "fixed",
+      "net_pnl": 679.6,
+      "spread_capture": 1044.667,
+      "maker_rebates": 349.6,
+      "adverse_selection": -573.833,
+      "inventory_pnl": -132.583,
+      "hedging_and_fees": -8.25,
+      "n_fills": 1750.167,
+      "fill_ratio": 0.197,
+      "quote_to_trade": 9.195,
+      "realised_spread_ticks": 0.27,
+      "pnl_per_fill": 0.39,
+      "inv_std": 313.561,
+      "inv_p99_abs": 1000.0,
+      "intraday_max_dd": -160.333,
+      "markout_0.1s_ticks": 0.23,
+      "markout_1.0s_ticks": 0.27,
+      "markout_5.0s_ticks": 0.231,
+      "markout_30.0s_ticks": 0.185
+    },
+    {
+      "symbol": "SYNA",
+      "strategy": "vol_adjusted",
+      "net_pnl": 248.467,
+      "spread_capture": 372.417,
+      "maker_rebates": 58.533,
+      "adverse_selection": -126.083,
+      "inventory_pnl": -51.667,
+      "hedging_and_fees": -4.733,
+      "n_fills": 294.333,
+      "fill_ratio": 0.032,
+      "quote_to_trade": 60.692,
+      "realised_spread_ticks": 0.842,
+      "pnl_per_fill": 0.851,
+      "inv_std": 467.351,
+      "inv_p99_abs": 1000.0,
+      "intraday_max_dd": -189.917,
+      "markout_0.1s_ticks": 0.86,
+      "markout_1.0s_ticks": 0.842,
+      "markout_5.0s_ticks": 0.846,
+      "markout_30.0s_ticks": 0.881
+    },
+    {
+      "symbol": "SYNB",
+      "strategy": "avellaneda",
+      "net_pnl": 346.683,
+      "spread_capture": 522.083,
+      "maker_rebates": 169.567,
+      "adverse_selection": -279.0,
+      "inventory_pnl": -56.333,
+      "hedging_and_fees": -9.633,
+      "n_fills": 850.0,
+      "fill_ratio": 0.132,
+      "quote_to_trade": 14.188,
+      "realised_spread_ticks": 0.287,
+      "pnl_per_fill": 0.41,
+      "inv_std": 242.592,
+      "inv_p99_abs": 866.667,
+      "intraday_max_dd": -66.95,
+      "markout_0.1s_ticks": 0.263,
+      "markout_1.0s_ticks": 0.287,
+      "markout_5.0s_ticks": 0.228,
+      "markout_30.0s_ticks": 0.196
+    },
+    {
+      "symbol": "SYNB",
+      "strategy": "avellaneda_ml",
+      "net_pnl": 357.133,
+      "spread_capture": 462.0,
+      "maker_rebates": 153.0,
+      "adverse_selection": -202.75,
+      "inventory_pnl": -50.75,
+      "hedging_and_fees": -4.367,
+      "n_fills": 766.5,
+      "fill_ratio": 0.121,
+      "quote_to_trade": 15.514,
+      "realised_spread_ticks": 0.339,
+      "pnl_per_fill": 0.464,
+      "inv_std": 213.5,
+      "inv_p99_abs": 633.333,
+      "intraday_max_dd": -41.7,
+      "markout_0.1s_ticks": 0.283,
+      "markout_1.0s_ticks": 0.339,
+      "markout_5.0s_ticks": 0.329,
+      "markout_30.0s_ticks": 0.286
+    },
+    {
+      "symbol": "SYNB",
+      "strategy": "fixed",
+      "net_pnl": 331.983,
+      "spread_capture": 497.667,
+      "maker_rebates": 168.033,
+      "adverse_selection": -279.917,
+      "inventory_pnl": -44.167,
+      "hedging_and_fees": -9.633,
+      "n_fills": 842.167,
+      "fill_ratio": 0.16,
+      "quote_to_trade": 11.518,
+      "realised_spread_ticks": 0.26,
+      "pnl_per_fill": 0.4,
+      "inv_std": 251.395,
+      "inv_p99_abs": 1000.0,
+      "intraday_max_dd": -165.467,
+      "markout_0.1s_ticks": 0.238,
+      "markout_1.0s_ticks": 0.26,
+      "markout_5.0s_ticks": 0.206,
+      "markout_30.0s_ticks": 0.179
+    },
+    {
+      "symbol": "SYNB",
+      "strategy": "vol_adjusted",
+      "net_pnl": 205.25,
+      "spread_capture": 199.0,
+      "maker_rebates": 38.367,
+      "adverse_selection": -64.5,
+      "inventory_pnl": 39.083,
+      "hedging_and_fees": -6.7,
+      "n_fills": 193.667,
+      "fill_ratio": 0.034,
+      "quote_to_trade": 58.047,
+      "realised_spread_ticks": 0.703,
+      "pnl_per_fill": 1.008,
+      "inv_std": 342.808,
+      "inv_p99_abs": 1000.0,
+      "intraday_max_dd": -140.383,
+      "markout_0.1s_ticks": 0.7,
+      "markout_1.0s_ticks": 0.703,
+      "markout_5.0s_ticks": 0.671,
+      "markout_30.0s_ticks": 0.56
+    }
+  ]
+}
