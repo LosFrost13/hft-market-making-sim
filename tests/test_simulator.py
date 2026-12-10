@@ -91,3 +91,19 @@ def test_avellaneda_inventory_skew(cfg):
     short = pol.quotes(Obs(inventory=-800, **base))
     assert long_[1] <= flat[1] and long_[0] <= flat[0]        # long inventory -> quote lower
     assert short[0] >= flat[0] and short[1] >= flat[1]
+
+
+def test_policy_hierarchy(cfg):
+    from mmsim.strategies import (AvellanedaStoikovMLPolicy, AvellanedaStoikovPolicy, QuotingPolicy,
+                                  STRATEGIES)
+    pols = [Policy(n, cfg.strategy, k=230.0) for n in STRATEGIES]
+    assert all(isinstance(p, QuotingPolicy) for p in pols)
+    assert isinstance(pols[3], AvellanedaStoikovMLPolicy) and isinstance(pols[3], AvellanedaStoikovPolicy)
+    with pytest.raises(TypeError):
+        QuotingPolicy(cfg.strategy, k=230.0)
+    # with no forecast, the ML policy quotes exactly like plain Avellaneda-Stoikov
+    o = Obs(t=0, bid=99.99, ask=100.01, mid=100.0, sigma2=2e-5, sigma_short=0.004, inventory=300,
+            pred_move=0.0, time_left=600)
+    assert pols[2].quotes(o) == pols[3].quotes(o)
+    o2 = Obs(**{**o.__dict__, "pred_move": 0.03})
+    assert pols[3].quotes(o2)[0] > pols[2].quotes(o2)[0]

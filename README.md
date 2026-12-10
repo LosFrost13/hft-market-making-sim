@@ -67,7 +67,7 @@ flowchart LR
 | 02 Book reconstruction | `book.py`: FIFO replay of submissions, partial cancels, deletions and executions; placeholder volume for orders older than the file. **Validated against the reference book on 100% of events, all levels** |
 | 03 Features | `features.py`: depth imbalance (L1/L3/L5), order-flow imbalance (Cont et al.) at 3 windows, microprice deviation, trade imbalance, cancel rate, event intensity, realised volatility, book slope, queue depth, momentum, time since last trade |
 | 04 Prediction | `predict.py`: imbalance baseline, logistic, random forest, LightGBM. Chronological day splits with per-day purging. Balanced accuracy, Brier score, reliability curve, markouts |
-| 05 Quoting | `strategies.py`: fixed, vol-adjusted, Avellaneda-Stoikov r = s − qγσ²(T−t), δ = γσ²(T−t) + (2/γ)ln(1+γ/k), and ML-skewed A-S. Tick rounding and post-only eligibility. `calibrate.py` fits λ(δ) = A·e^(−kδ) from market-order sweep depths |
+| 05 Quoting | `strategies.py`: abstract `QuotingPolicy` base class with `FixedSpreadPolicy`, `VolAdjustedPolicy`, `AvellanedaStoikovPolicy` (r = s − qγσ²(T−t), δ = γσ²(T−t) + (2/γ)ln(1+γ/k)) and `AvellanedaStoikovMLPolicy`, which subclasses A-S and overrides only the reference price. Tick rounding and post-only eligibility. `calibrate.py` fits λ(δ) = A·e^(−kδ) from market-order sweep depths |
 | 06 OMS | `oms.py`: unique IDs, explicit state machine (invalid transitions raise), cancel/fill races, cash and inventory updated **only from fills** |
 | 07 Exchange simulator | `simulate.py`: one-way latency on market data, orders and reports; FIFO queue position from actual order IDs ahead; trade-through fills; partial fills; maker rebate $0.0020 and taker fee $0.0030; latency grid 0.1/1/5/10/50 ms |
 | 08 Risk controls | Price collar, order size, inventory incl. working orders (±1,000), duplicates, max outstanding, message rate, stale feed, daily-loss kill switch. **Disconnect test**: the exchange cancels resting orders on disconnect, then the strategy reconciles with the exchange before restarting |
@@ -91,9 +91,15 @@ flowchart LR
 ```bash
 pip install -r requirements.txt
 python scripts/run_all.py        # ~11 min: generates data, trains models, runs ~380 simulated sessions
-pytest -q                        # 14 tests
+pytest -q                        # 15 tests
 streamlit run dashboard/app.py
 ```
+
+## Code design
+* **Strategies:** `QuotingPolicy` (abstract) → `FixedSpreadPolicy`, `VolAdjustedPolicy`, `AvellanedaStoikovPolicy` → `AvellanedaStoikovMLPolicy`. Adding a strategy means one new subclass with a `quotes()` method.
+* **Stateful components are classes:** `OrderBook` (FIFO price levels), `Order` (state machine that raises on invalid transitions), `OMS` (cash, inventory, pre-trade checks), `ImbalanceRule` (a scikit-learn-compatible estimator).
+* **Configuration and results:** typed dataclasses (`Config`, `RiskConfig`, `DayResult`, ...).
+* **Pure functions for maths:** features, labels, calibration and attribution are side-effect-free functions, so they are easy to test.
 
 ## Limitations
 * **Counterfactual reactions.** Historical replay cannot show how other traders would have reacted to our quotes, and liquidity we take is not removed from the replayed book.
